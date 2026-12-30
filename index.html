@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>chessarena.com — Tournament Points Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --muted: #94a3b8;
+      --text: #f8fafc;
+      --accent: #38bdf8;
+      --win: #22c55e;
+      --draw: #eab308;
+      --loss: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: 1.75rem; color: var(--accent); }
+    .rules {
+      font-size: 0.9rem; color: var(--muted);
+      background: var(--card); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 999px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; margin-bottom: 20px;
+    }
+    h2 { margin-top: 0; font-size: 1.15rem; }
+    form {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px; align-items: end;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, button {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text);
+      font-size: 0.95rem;
+    }
+    button {
+      background: var(--accent); color: #0f172a; font-weight: 700;
+      cursor: pointer; border: none;
+    }
+    button:hover { opacity: 0.92; }
+    button.danger { background: var(--loss); color: #fff; width: auto; padding: 6px 10px; font-size: 0.8rem; }
+    button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); width: auto; padding: 6px 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.85rem; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 6px;
+      font-size: 0.8rem; font-weight: 600;
+    }
+    .win { background: rgba(34,197,94,0.18); color: var(--win); }
+    .draw { background: rgba(234,179,8,0.18); color: var(--draw); }
+    .loss { background: rgba(239,68,68,0.18); color: var(--loss); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .stat .val { font-size: 1.5rem; font-weight: 700; }
+    .stat .lbl { font-size: 0.8rem; color: var(--muted); }
+    .empty { color: var(--muted); font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>chessarena.com</h1>
+        <div style="color: var(--muted); font-size: 0.9rem;">Chess Tournament Points Tracker</div>
+      </div>
+      <div class="rules">Entry: +5 pts &bull; Win: +10 pts &bull; Draw: +5 pts &bull; Loss: +0 pts</div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="val" id="totalPoints">0</div><div class="lbl">Total Points</div></div>
+      <div class="stat"><div class="val" id="totalEvents">0</div><div class="lbl">Events Logged</div></div>
+      <div class="stat"><div class="val" id="totalWins">0</div><div class="lbl">Wins</div></div>
+      <div class="stat"><div class="val" id="totalDraws">0</div><div class="lbl">Draws</div></div>
+      <div class="stat"><div class="val" id="totalLosses">0</div><div class="lbl">Losses</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Add Tournament Event &amp; Result</h2>
+      <form id="eventForm">
+        <div>
+          <label for="playerName">Player Name</label>
+          <input id="playerName" type="text" placeholder="e.g. Alex" required />
+        </div>
+        <div>
+          <label for="eventName">Event Name</label>
+          <input id="eventName" type="text" placeholder="e.g. Weekend Blitz" required />
+        </div>
+        <div>
+          <label for="eventDate">Date</label>
+          <input id="eventDate" type="date" required />
+        </div>
+        <div>
+          <label for="result">Game Result</label>
+          <select id="result">
+            <option value="win">Win (+10 pts)</option>
+            <option value="draw">Draw (+5 pts)</option>
+            <option value="loss">Loss (+0 pts)</option>
+          </select>
+        </div>
+        <div>
+          <button type="submit">Add Event (+5 entry)</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0;">Leaderboard</h2>
+        <button class="secondary" id="clearAllBtn">Clear All</button>
+      </div>
+      <div id="leaderboard"></div>
+    </div>
+
+    <div class="card">
+      <h2>Event Log</h2>
+      <div id="eventLog"></div>
+    </div>
+  </div>
+
+  <script>
+    const ENTRY_POINTS = 5;
+    const RESULT_POINTS = { win: 10, draw: 5, loss: 0 };
+    const STORAGE_KEY = 'chessarena_events_v1';
+
+    let events = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    document.getElementById('eventDate').value = new Date().toISOString().slice(0, 10);
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+    }
+
+    function pointsFor(ev) {
+      return ENTRY_POINTS + (RESULT_POINTS[ev.result] ?? 0);
+    }
+
+    function render() {
+      const wins = events.filter(e => e.result === 'win').length;
+      const draws = events.filter(e => e.result === 'draw').length;
+      const losses = events.filter(e => e.result === 'loss').length;
+      const totalPts = events.reduce((sum, e) => sum + pointsFor(e), 0);
+
+      document.getElementById('totalPoints').textContent = totalPts;
+      document.getElementById('totalEvents').textContent = events.length;
+      document.getElementById('totalWins').textContent = wins;
+      document.getElementById('totalDraws').textContent = draws;
+      document.getElementById('totalLosses').textContent = losses;
+
+      const byPlayer = {};
+      for (const e of events) {
+        if (!byPlayer[e.player]) {
+          byPlayer[e.player] = { player: e.player, events: 0, wins: 0, draws: 0, losses: 0, points: 0 };
+        }
+        const p = byPlayer[e.player];
+        p.events += 1;
+        p[e.result === 'win' ? 'wins' : e.result === 'draw' ? 'draws' : 'losses'] += 1;
+        p.points += pointsFor(e);
+      }
+      const leaders = Object.values(byPlayer).sort((a, b) => b.points - a.points || b.wins - a.wins);
+
+      const lbEl = document.getElementById('leaderboard');
+      if (!leaders.length) {
+        lbEl.innerHTML = '<p class="empty">No players yet. Add an event above.</p>';
+      } else {
+        lbEl.innerHTML = `
+          <table>
+            <thead><tr><th>#</th><th>Player</th><th>Events</th><th>W / D / L</th><th>Points</th></tr></thead>
+            <tbody>
+              ${leaders.map((p, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td>${p.player}</td>
+                  <td>${p.events}</td>
+                  <td>${p.wins} / ${p.draws} / ${p.losses}</td>
+                  <td><strong>${p.points}</strong></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+
+      const logEl = document.getElementById('eventLog');
+      if (!events.length) {
+        logEl.innerHTML = '<p class="empty">No events recorded yet.</p>';
+      } else {
+        logEl.innerHTML = `
+          <table>
+            <thead><tr><th>Date</th><th>Event</th><th>Player</th><th>Result</th><th>Points</th><th></th></tr></thead>
+            <tbody>
+              ${events.map((e, idx) => `
+                <tr>
+                  <td>${e.date}</td>
+                  <td>${e.eventName}</td>
+                  <td>${e.player}</td>
+                  <td><span class="badge ${e.result}">${e.result.toUpperCase()}</span></td>
+                  <td>+${pointsFor(e)}</td>
+                  <td><button class="danger" onclick="removeEvent(${idx})">Delete</button></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+    }
+
+    window.removeEvent = function(idx) {
+      events.splice(idx, 1);
+      save();
+      render();
+    };
+
+    document.getElementById('eventForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const player = document.getElementById('playerName').value.trim();
+      const eventName = document.getElementById('eventName').value.trim();
+      const date = document.getElementById('eventDate').value;
+      const result = document.getElementById('result').value;
+      if (!player || !eventName) return;
+      events.unshift({ player, eventName, date, result });
+      save();
+      render();
+      e.target.reset();
+      document.getElementById('eventDate').value = date;
+    });
+
+    document.getElementById('clearAllBtn').addEventListener('click', () => {
+      if (confirm('Clear all tournament events?')) {
+        events = [];
+        save();
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
